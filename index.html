@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Trajectory Posterior Distillation: a research proposal for post-training interactive tool agents." />
+  <title>Trajectory Posterior Distillation</title>
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --card: #ffffff;
+      --text: #10131a;
+      --muted: #5e6675;
+      --line: #e2e6ee;
+      --blue: #315efb;
+      --blue-soft: #eef2ff;
+      --green: #14845f;
+      --green-soft: #ecfdf5;
+      --orange: #b9680b;
+      --orange-soft: #fff7ed;
+      --red: #c33f55;
+      --red-soft: #fff1f3;
+      --max: 1060px;
+      --shadow: 0 14px 40px rgba(26, 36, 60, .07);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--bg);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { width: min(calc(100% - 36px), var(--max)); margin: 0 auto; }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(247,248,251,.9);
+      border-bottom: 1px solid rgba(226,230,238,.9);
+      backdrop-filter: blur(16px);
+    }
+    .nav-inner {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .brand { color: var(--text); font-weight: 800; letter-spacing: -.025em; }
+    .nav-links { display: flex; gap: 20px; font-size: 14px; font-weight: 650; }
+    .nav-links a { color: var(--muted); }
+
+    header { padding: 86px 0 68px; }
+    .badge {
+      display: inline-flex;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .055em;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 920px;
+      margin: 20px 0 18px;
+      font-size: clamp(48px, 7.7vw, 78px);
+      line-height: .98;
+      letter-spacing: -.06em;
+    }
+    .subtitle {
+      max-width: 820px;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(21px, 3vw, 28px);
+      line-height: 1.42;
+      letter-spacing: -.018em;
+    }
+    .thesis {
+      margin-top: 30px;
+      padding: 21px 23px;
+      border-left: 4px solid var(--blue);
+      border-radius: 0 15px 15px 0;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      font-size: 19px;
+      font-weight: 670;
+    }
+
+    section { padding: 58px 0; border-top: 1px solid var(--line); }
+    .section-head { margin-bottom: 23px; }
+    .kicker {
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+    }
+    h2 {
+      margin: 7px 0 10px;
+      font-size: clamp(30px, 4.2vw, 44px);
+      line-height: 1.08;
+      letter-spacing: -.042em;
+    }
+    h3 { margin: 0 0 9px; font-size: 20px; letter-spacing: -.018em; }
+    p { margin: 0 0 16px; }
+    .lede { color: var(--muted); font-size: 19px; max-width: 880px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 4px 18px rgba(26,36,60,.035);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+    .muted { color: var(--muted); }
+    .tag {
+      display: inline-flex;
+      padding: 5px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: 11px;
+    }
+    .tag.blue { color: var(--blue); background: var(--blue-soft); }
+    .tag.green { color: var(--green); background: var(--green-soft); }
+    .tag.orange { color: var(--orange); background: var(--orange-soft); }
+    .tag.red { color: var(--red); background: var(--red-soft); }
+
+    .trajectory {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .node {
+      padding: 11px 13px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .arrow { color: #98a2b6; font-size: 23px; font-weight: 800; }
+
+    .pipeline {
+      margin-top: 23px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .pipeline-row {
+      display: grid;
+      grid-template-columns: 1fr 34px 1fr 34px 1fr 34px 1fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .pipeline-box {
+      min-height: 144px;
+      padding: 17px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #fbfcff;
+    }
+    .pipeline-box strong { display: block; margin-bottom: 7px; }
+    .pipeline-box p { margin: 0; color: var(--muted); font-size: 14px; }
+    .pipeline-arrow { display: grid; place-items: center; color: #98a2b6; font-size: 26px; }
+
+    .equation {
+      margin: 18px 0;
+      padding: 18px 20px;
+      overflow-x: auto;
+      border-radius: 16px;
+      color: #f6f8ff;
+      background: #101728;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: clamp(16px, 2.2vw, 21px);
+      line-height: 1.55;
+      white-space: nowrap;
+    }
+    .equation small {
+      display: block;
+      margin-bottom: 5px;
+      color: #aeb9d4;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+    }
+
+    .comparison { width: 100%; border-collapse: collapse; margin-top: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 17px; overflow: hidden; }
+    .comparison th, .comparison td { padding: 14px 15px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    .comparison th { color: var(--muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+    .comparison tr:last-child td { border-bottom: 0; }
+
+    .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 13px; margin-top: 20px; }
+    .step { position: relative; min-height: 170px; }
+    .step-num { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 9px; background: var(--blue); color: white; font-size: 13px; font-weight: 850; margin-bottom: 26px; }
+    .step p { color: var(--muted); font-size: 14px; margin: 0; }
+
+    .tabs { display: flex; gap: 9px; margin: 20px 0 15px; }
+    .tab {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 9px 13px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 720;
+    }
+    .tab.active { color: white; background: var(--blue); border-color: var(--blue); }
+    .example-panel { display: none; }
+    .example-panel.active { display: block; }
+
+    .traj-list { display: grid; gap: 11px; }
+    .traj-item {
+      display: grid;
+      grid-template-columns: 1.5fr 120px 1fr;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 15px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fbfcff;
+    }
+    .traj-code { font-family: "SFMono-Regular", Consolas, monospace; font-size: 13px; }
+    .utility { font-weight: 800; text-align: center; }
+    .weight-track { height: 9px; border-radius: 999px; background: #e8ecf4; overflow: hidden; }
+    .weight-fill { height: 100%; border-radius: inherit; background: var(--blue); }
+
+    .novelty-list { display: grid; gap: 10px; margin-top: 15px; }
+    .novelty-item { display: grid; grid-template-columns: 23px 1fr; gap: 10px; align-items: start; }
+    .check { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; color: white; background: var(--green); font-weight: 900; font-size: 13px; }
+
+    .refs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .ref { padding: 16px 17px; border: 1px solid var(--line); border-radius: 15px; background: var(--card); }
+    .ref strong { display: block; margin-bottom: 4px; }
+    .ref span { color: var(--muted); font-size: 14px; }
+
+    footer { padding: 36px 0 70px; color: var(--muted); font-size: 14px; }
+
+    @media (max-width: 900px) {
+      .nav-links { display: none; }
+      .grid-2, .grid-3, .refs, .steps { grid-template-columns: 1fr; }
+      .pipeline-row { grid-template-columns: 1fr; }
+      .pipeline-arrow { transform: rotate(90deg); min-height: 26px; }
+      .traj-item { grid-template-columns: 1fr; }
+      .utility { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top">Trajectory Posterior Distillation</a>
+      <div class="nav-links">
+        <a href="#problem">Problem</a>
+        <a href="#idea">Idea</a>
+        <a href="#algorithm">Algorithm</a>
+        <a href="#evaluation">Evaluation</a>
+      </div>
+    </div>
+  </nav>
+
+  <header id="top">
+    <div class="wrap">
+      <div class="badge">Research proposal · no claimed results</div>
+      <h1>Trajectory Posterior Distillation</h1>
+      <p class="subtitle">Feedback proposes better tool trajectories. Environment reward verifies them. The student learns a distribution over high-utility trajectories instead of copying one retry.</p>
+      <div class="thesis">Replace <strong>single feedback-retry imitation</strong> with <strong>reward-tilted trajectory distribution matching</strong>.</div>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">Task</div>
+          <h2>One request, many environment interactions</h2>
+          <p class="lede">A coding or computer-use agent receives one user objective, then repeatedly reasons, calls tools, observes results, and changes the environment until the task is complete.</p>
+        </div>
+        <div class="trajectory" aria-label="Interactive agent trajectory">
+          <div class="node">Task x</div><div class="arrow">→</div>
+          <div class="node">Action a₁</div><div class="arrow">→</div>
+          <div class="node">Observation o₂</div><div class="arrow">→</div>
+          <div class="node">Action a₂</div><div class="arrow">→</div>
+          <div class="node">…</div><div class="arrow">→</div>
+          <div class="node">Final state</div>
+        </div>
+        <p class="muted" style="margin-top:16px">A trajectory τ contains the complete sequence of function-call actions and real environment observations.</p>
+      </div>
+    </section>
+
+    <section id="problem">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">Problem definition</div>
+          <h2>Current trajectory SDPO learns from one stochastic retry</h2>
+          <p class="lede">The current pipeline judges an initial attempt, generates one feedback-conditioned retry, and distills that retry. The retry may be better, but it is only one point sample from many possible successful workflows.</p>
+        </div>
+
+        <div class="pipeline">
+          <div class="pipeline-row">
+            <div class="pipeline-box"><strong>1. Initial rollout</strong><p>The unconditioned agent executes a complete tool trajectory τ⁰.</p></div>
+            <div class="pipeline-arrow">→</div>
+            <div class="pipeline-box"><strong>2. Rich feedback</strong><p>A trajectory judge explains task, visual, execution, and efficiency failures.</p></div>
+            <div class="pipeline-arrow">→</div>
+            <div class="pipeline-box"><strong>3. One retry</strong><p>The feedback-conditioned model executes one new trajectory τᶠ.</p></div>
+            <div class="pipeline-arrow">→</div>
+            <div class="pipeline-box"><strong>4. Point target</strong><p>The learner treats τᶠ as the trajectory to imitate.</p></div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top:16px">
+          <div class="card"><div class="tag red">Bias</div><h3>Point-target bias</h3><p class="muted">One random retry becomes the teacher even when several equally valid trajectories exist.</p></div>
+          <div class="card"><div class="tag red">Variance</div><h3>Retry variance</h3><p class="muted">Different retries can produce different tools, code structure, costs, and recovery behavior.</p></div>
+          <div class="card"><div class="tag red">Collapse</div><h3>Strategy locking</h3><p class="muted">Repeated imitation may concentrate the agent onto one brittle workflow instead of preserving useful alternatives.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="idea">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">Main idea</div>
+          <h2>Feedback is a proposal mechanism, not the final teacher</h2>
+          <p class="lede">Collect a small pool of executed trajectories. Some come from the ordinary policy; others come from feedback-conditioned retries. Score every trajectory with the same environment-level utility, then learn the reward-tilted posterior over the pool.</p>
+        </div>
+
+        <div class="pipeline">
+          <div class="pipeline-row">
+            <div class="pipeline-box"><strong>Trajectory proposals</strong><p>Original rollouts, feedback retries, replay, and occasional exploration.</p></div>
+            <div class="pipeline-arrow">→</div>
+            <div class="pipeline-box"><strong>Environment utility U(τ)</strong><p>Task success + artifact quality − calls, tokens, and latency.</p></div>
+            <div class="pipeline-arrow">→</div>
+            <div class="pipeline-box"><strong>Reward posterior</strong><p>Assign soft probability to every verified trajectory, not only the best retry.</p></div>
+            <div class="pipeline-arrow">→</div>
+            <div class="pipeline-box"><strong>Unconditioned policy</strong><p>Amortize the posterior into the model weights. No feedback is needed at deployment.</p></div>
+          </div>
+        </div>
+
+        <div class="equation"><small>Target trajectory distribution</small>p*(τ | x) ∝ π_ref(τ | x) · exp(U(τ) / β)</div>
+        <p><strong>Interpretation.</strong> High-utility trajectories receive more probability. The reference policy prevents arbitrary drift. The temperature β controls how concentrated or diverse the target distribution is.</p>
+
+        <table class="comparison">
+          <thead><tr><th>Method</th><th>What provides direction?</th><th>What is learned?</th></tr></thead>
+          <tbody>
+            <tr><td><strong>GRPO</strong></td><td>Relative scalar rewards</td><td>Increase rewarded sampled trajectories</td></tr>
+            <tr><td><strong>Trajectory SDPO</strong></td><td>Rich feedback-conditioned retry</td><td>Imitate one privileged trajectory</td></tr>
+            <tr><td><strong>TPD</strong></td><td>Feedback proposals + verified utility</td><td>Match a soft posterior over high-utility trajectories</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="algorithm">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">Algorithm</div>
+          <h2>Minimal first version</h2>
+          <p class="lede">The first experiment can reuse exactly the two trajectories already generated by the current pipeline. No additional Framer or browser rollout is required.</p>
+        </div>
+
+        <div class="steps">
+          <div class="card step"><div class="step-num">1</div><h3>Roll out</h3><p>Generate the ordinary unconditioned trajectory τ⁰.</p></div>
+          <div class="card step"><div class="step-num">2</div><h3>Critique</h3><p>Judge τ⁰ and produce rich trajectory feedback f.</p></div>
+          <div class="card step"><div class="step-num">3</div><h3>Propose</h3><p>Generate and execute one feedback-conditioned retry τᶠ.</p></div>
+          <div class="card step"><div class="step-num">4</div><h3>Score</h3><p>Compute U(τ⁰) and U(τᶠ), plus cached reference log-probabilities.</p></div>
+          <div class="card step"><div class="step-num">5</div><h3>Distill posterior</h3><p>Update the normal policy with trajectory balance rather than teacher-logit imitation.</p></div>
+        </div>
+
+        <div class="equation"><small>Trajectory probability</small>log π_θ(τ | x) = Σ_t Σ_k log π_θ(a_t,k | h_t, a_t,&lt;k)</div>
+        <div class="equation"><small>Trajectory-balance loss</small>L_TB = [ log Z_ψ(x) + log π_θ(τ|x) − log π_ref(τ|x) − U(τ)/β ]²</div>
+        <p class="muted">Only assistant action-token probabilities enter the trajectory log-probability. Tool observations remain part of the conditioning history. The initial study should use deterministic or resettable environments.</p>
+      </div>
+    </section>
+
+    <section id="example">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">Example</div>
+          <h2>Learn several good workflows, not one accidental retry</h2>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-target="coding" type="button">Coding agent</button>
+          <button class="tab" data-target="web" type="button">Web-design agent</button>
+        </div>
+
+        <div id="coding" class="example-panel active">
+          <div class="traj-list">
+            <div class="traj-item"><div class="traj-code">read ×5 → edit → test</div><div class="utility">Passes, costly</div><div class="weight-track"><div class="weight-fill" style="width:45%"></div></div></div>
+            <div class="traj-item"><div class="traj-code">read ×2 → edit → test</div><div class="utility">Passes, efficient</div><div class="weight-track"><div class="weight-fill" style="width:88%"></div></div></div>
+            <div class="traj-item"><div class="traj-code">read → edit → test</div><div class="utility">Passes, efficient</div><div class="weight-track"><div class="weight-fill" style="width:91%"></div></div></div>
+            <div class="traj-item"><div class="traj-code">edit immediately → test</div><div class="utility">Fails</div><div class="weight-track"><div class="weight-fill" style="width:8%; background:var(--red)"></div></div></div>
+          </div>
+        </div>
+
+        <div id="web" class="example-panel">
+          <div class="traj-list">
+            <div class="traj-item"><div class="traj-code">inspect ×4 → update → review</div><div class="utility">Good, slow</div><div class="weight-track"><div class="weight-fill" style="width:48%"></div></div></div>
+            <div class="traj-item"><div class="traj-code">inspect ×2 → update → review</div><div class="utility">Good, efficient</div><div class="weight-track"><div class="weight-fill" style="width:86%"></div></div></div>
+            <div class="traj-item"><div class="traj-code">inspect → update → repair → review</div><div class="utility">Polished, robust</div><div class="weight-track"><div class="weight-fill" style="width:92%"></div></div></div>
+            <div class="traj-item"><div class="traj-code">update guessed node → fail</div><div class="utility">Invalid</div><div class="weight-track"><div class="weight-fill" style="width:5%; background:var(--red)"></div></div></div>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:13px">Bars are illustrative posterior mass, not experimental results.</p>
+      </div>
+    </section>
+
+    <section id="novelty">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">Inspiration and novelty</div>
+          <h2>What is borrowed—and what is new</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="tag blue">Inspired by</div>
+            <h3>SDPO + reward-based RL + trajectory balance</h3>
+            <p class="muted">SDPO shows that rich feedback can produce useful self-teacher behavior. GRPO shows the value of environment-grounded reward. TBA and related trajectory-balance work show how to learn reward-tilted distributions with replay and asynchronous search.</p>
+          </div>
+          <div class="card">
+            <div class="tag green">Proposed novelty</div>
+            <h3>Posterior distillation for interactive tool trajectories</h3>
+            <div class="novelty-list">
+              <div class="novelty-item"><div class="check">✓</div><div>Feedback-conditioned agents are <strong>proposal policies</strong>, not trusted teachers.</div></div>
+              <div class="novelty-item"><div class="check">✓</div><div>The target is a <strong>reward-tilted distribution over complete environment-executed trajectories</strong>.</div></div>
+              <div class="novelty-item"><div class="check">✓</div><div>The posterior is amortized into an <strong>unconditioned sequential tool agent</strong> with no test-time search.</div></div>
+            </div>
+          </div>
+        </div>
+
+        <table class="comparison">
+          <thead><tr><th>Closest work</th><th>Difference</th></tr></thead>
+          <tbody>
+            <tr><td><strong>SRPO</strong></td><td>Routes samples between GRPO and SDPO losses; TPD changes the target itself to a posterior over trajectories.</td></tr>
+            <tr><td><strong>TBA</strong></td><td>Provides trajectory-balance learning and asynchronous replay for static LLM outputs; TPD extends this to stateful tool trajectories and feedback-guided proposals.</td></tr>
+            <tr><td><strong>Agentic Monte Carlo</strong></td><td>Samples a trajectory posterior at test time for black-box agents; TPD amortizes a posterior into open-model weights during post-training.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="evaluation">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">Experiment plan</div>
+          <h2>Test the hypothesis before scaling</h2>
+          <p class="lede">The method is only justified if single feedback retries are meaningfully variable and several distinct high-quality tool strategies exist.</p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card"><div class="tag orange">Diagnostic</div><h3>Is there a problem?</h3><p class="muted">Generate several retries per task. Measure best-vs-first gap, retry variance, and number of distinct successful workflows.</p></div>
+          <div class="card"><div class="tag orange">Fair training</div><h3>Same rollout budget</h3><p class="muted">Compare current retry SDPO, GRPO, SRPO, and TPD using the same original-plus-retry trajectories.</p></div>
+          <div class="card"><div class="tag orange">Scale</div><h3>Replay and asynchrony</h3><p class="muted">Only after the minimal method works, add a trajectory buffer and continuous proposal collection.</p></div>
+        </div>
+
+        <table class="comparison">
+          <thead><tr><th>Evaluation axis</th><th>Metrics</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Task quality</strong></td><td>Success rate, execution correctness, visual or code quality</td></tr>
+            <tr><td><strong>Trajectory quality</strong></td><td>Tool calls, tokens, wall time, redundant-action rate</td></tr>
+            <tr><td><strong>Distribution quality</strong></td><td>Pass@k, strategy diversity, recovery diversity, mode concentration</td></tr>
+            <tr><td><strong>Training efficiency</strong></td><td>GPU-hours, environment-hours, judge calls, wall-clock to fixed quality</td></tr>
+          </tbody>
+        </table>
+
+        <div class="thesis" style="margin-top:20px">Success means a better <strong>quality–cost–diversity frontier</strong>: at least comparable pass@1, stronger pass@k or strategy coverage, and no prohibitive increase in environment cost.</div>
+      </div>
+    </section>
+
+    <section id="references">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">Core references</div>
+          <h2>Only the load-bearing work</h2>
+        </div>
+        <div class="refs">
+          <a class="ref" href="https://arxiv.org/abs/2601.20802"><strong>Reinforcement Learning via Self-Distillation</strong><span>Rich feedback as a feedback-conditioned self-teacher.</span></a>
+          <a class="ref" href="https://arxiv.org/abs/2402.03300"><strong>DeepSeekMath / GRPO</strong><span>Reward-grounded group-relative policy optimization.</span></a>
+          <a class="ref" href="https://arxiv.org/abs/2503.18929"><strong>Trajectory Balance with Asynchrony</strong><span>Reward-tilted trajectory distributions, replay, and decoupled search.</span></a>
+          <a class="ref" href="https://arxiv.org/abs/2606.05296"><strong>Agentic Monte Carlo</strong><span>Posterior inference over complete agent trajectories.</span></a>
+          <a class="ref" href="https://arxiv.org/abs/2604.02288"><strong>Sample-Routed Policy Optimization</strong><span>Closest direct GRPO–SDPO combination baseline.</span></a>
+          <a class="ref" href="https://arxiv.org/abs/2605.13935"><strong>Trajectory Flow Balancing</strong><span>Evidence that reward-tilted distribution matching can reduce trajectory locking.</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">Trajectory Posterior Distillation · concise research proposal · August 2026</div>
+  </footer>
+
+  <script>
+    const tabs = document.querySelectorAll('.tab');
+    const panels = document.querySelectorAll('.example-panel');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((item) => item.classList.remove('active'));
+        panels.forEach((panel) => panel.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.target).classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
